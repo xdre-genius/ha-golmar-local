@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.27
+
+- Añade `control_token`: secreto opcional exigido en cada petición de la API de control (puerto 8099), por cabecera `Authorization: Bearer`, `X-Golmar-Token` o `?token=`.
+- Añade `control_bind` para escuchar solo en `127.0.0.1` y ocultar la API de la red local.
+- La API enruta solo por la ruta; el descubrimiento entrega el token a la integración.
+
 ## 0.4.26
 
 - Evita que la detección de la IP y los puertos interrumpa el arranque por SIGPIPE.

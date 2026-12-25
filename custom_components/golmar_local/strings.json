@@ -6,11 +6,13 @@
         "description": "Connect to the Golmar Local Cloud add-on's control API.",
         "data": {
           "host": "Host",
-          "port": "Port"
+          "port": "Port",
+          "token": "Control token"
         },
         "data_description": {
           "host": "Host where the add-on listens (usually your Home Assistant host).",
-          "port": "Control API port (default 8099)."
+          "port": "Control API port (default 8099).",
+          "token": "The add-on's control_token option (leave empty if it is not set)."
         }
       },
       "hassio_confirm": {
@@ -19,7 +21,8 @@
       }
     },
     "error": {
-      "cannot_connect": "Could not reach the add-on API. Check the host/port and that the add-on is running."
+      "cannot_connect": "Could not reach the add-on API. Check the host/port and that the add-on is running.",
+      "invalid_auth": "Wrong or missing control token. Copy the add-on's control_token option."
     },
     "abort": {
       "already_configured": "This device is already configured.",

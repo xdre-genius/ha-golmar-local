@@ -50,6 +50,7 @@ import time
 DATA = os.environ.get("DATA_DIR", "/data")
 
 
+from control_auth import authorized, request_path
 from golmar_config import load_options, option
 from mpegts_video import H264TsMuxer
 from qvdoor import unlock_envelope
@@ -74,6 +75,12 @@ DNS_SERVER = bool(opt("dns_server", False))           # handled by run.sh; repor
 DISCOVERY_HOST = opt("discovery_host", "golmar.qvcloud.net")
 BROKER_HOST = opt("broker_host", "mqttsr1.qvcloud.net")
 UPSTREAM_DNS = opt("upstream_dns", "1.1.1.1")         # to reach the real cloud in bootstrap
+# Protection of the HTTP control API (port 8099). control_token: shared secret
+# required on every request (empty = no check, as before). control_bind: address to
+# listen on; "127.0.0.1" hides the API from the LAN when Home Assistant runs on the
+# same host (host networking).
+CONTROL_TOKEN = str(opt("control_token", "") or "")
+CONTROL_BIND = str(opt("control_bind", "0.0.0.0") or "0.0.0.0").strip()
 OEM = opt("oem", "") or ""                            # optional, only used for p2p video wake
 SERVER_IP_FORCED = opt("server_ip", "") or ""
 FORCE_QUERY_DELAY_MS = int(opt("force_query_delay_ms", 15000) or 15000)
@@ -1645,17 +1652,23 @@ def control_http(port=8099):
     global _wake_until
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("0.0.0.0", port))
+    srv.bind((CONTROL_BIND, port))
     srv.listen(8)
-    log(f"control HTTP on 0.0.0.0:{port}")
+    log(f"control HTTP on {CONTROL_BIND}:{port} "
+        f"({'token required' if CONTROL_TOKEN else 'NO TOKEN: anyone who can reach it can open the door'})")
     while True:
         try:
             c, a = srv.accept()
             try:
-                req = c.recv(1024) or b""
+                req = c.recv(4096) or b""
             except Exception:
                 req = b""
-            first = req.split(b"\r\n", 1)[0].decode("latin1", "replace") if req else ""
+            if not authorized(req, CONTROL_TOKEN):
+                log(f"control HTTP {a[0]}: refused (missing or wrong token)")
+                _http_reply(c, "401 Unauthorized", b"token required\n")
+                continue
+            # Route on the path only: a query string (e.g. ?token=...) must not select a route.
+            first = request_path(req)
             if "/stream.ts" in first or "/stream.m2ts" in first:
                 threading.Thread(target=handle_hub_stream, args=(c,), daemon=True).start()
                 continue  # the stream thread owns and closes this socket
@@ -1722,6 +1735,15 @@ def wake_watcher():
 
 
 # --------------------------------------------------------------------------- #
+def _discovery_config():
+    """What the Supervisor hands to the integration (stays inside Home Assistant)."""
+    loopback = CONTROL_BIND.startswith("127.") or CONTROL_BIND == "localhost"
+    cfg = {"host": "127.0.0.1" if loopback else SERVER_IP, "port": 8099}
+    if CONTROL_TOKEN:
+        cfg["token"] = CONTROL_TOKEN
+    return cfg
+
+
 def _announce_discovery():
     """Tell the Supervisor about us so the golmar_local integration is offered
     automatically (no manual host/port). No-op outside a Supervisor add-on."""
@@ -1730,7 +1752,7 @@ def _announce_discovery():
         return
     import urllib.request
     payload = json.dumps(
-        {"service": "golmar_local", "config": {"host": SERVER_IP, "port": 8099}}
+        {"service": "golmar_local", "config": _discovery_config()}
     ).encode()
     req = urllib.request.Request(
         "http://supervisor/discovery",

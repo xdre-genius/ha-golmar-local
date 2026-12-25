@@ -11,6 +11,7 @@ COPY emulator/qvvideo.py /opt/qvvideo.py
 COPY emulator/qvdoor.py /opt/qvdoor.py
 COPY emulator/stream_hub.py /opt/stream_hub.py
 COPY emulator/mpegts_video.py /opt/mpegts_video.py
+COPY emulator/control_auth.py /opt/control_auth.py
 COPY golmar_config.py /opt/golmar_config.py
 COPY run.sh /run.sh
 RUN chmod a+x /run.sh

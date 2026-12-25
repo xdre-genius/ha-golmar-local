@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from urllib.parse import quote
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -33,7 +34,9 @@ _LOGGER = logging.getLogger(__name__)
 class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Poll the local-cloud add-on and track doorbell calls."""
 
-    def __init__(self, hass: HomeAssistant, host: str, port: int, scan_interval: int) -> None:
+    def __init__(
+        self, hass: HomeAssistant, host: str, port: int, scan_interval: int, token: str = ""
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -42,6 +45,9 @@ class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._host = host
         self._port = port
+        self._token = token or ""
+        # Sent with every request when the add-on has a control_token.
+        self._headers = {"Authorization": f"Bearer {self._token}"} if self._token else {}
         self._session = async_get_clientsession(hass)
         self._ring_on = False
         self.ring_event_ts: datetime | None = None
@@ -62,12 +68,15 @@ class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def stream_url(self) -> str:
         """HTTP MPEG-TS live stream served by the add-on (on demand)."""
+        # A media player cannot send headers, so the token travels in the query.
+        if self._token:
+            return self._url(f"/stream.ts?token={quote(self._token, safe='')}")
         return self._url("/stream.ts")
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             async with self._session.get(
-                self._url("/status"), timeout=ClientTimeout(total=5)
+                self._url("/status"), headers=self._headers, timeout=ClientTimeout(total=5)
             ) as resp:
                 resp.raise_for_status()
                 data = await resp.json(content_type=None)
@@ -88,7 +97,7 @@ class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for _ in range(SNAPSHOT_RETRIES):
             try:
                 async with self._session.get(
-                    self._url("/last.jpg"), timeout=ClientTimeout(total=5)
+                    self._url("/last.jpg"), headers=self._headers, timeout=ClientTimeout(total=5)
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.read()
@@ -106,7 +115,7 @@ class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Ask the monitor to open its video channel."""
         try:
             async with self._session.get(
-                self._url("/wake"), timeout=ClientTimeout(total=5)
+                self._url("/wake"), headers=self._headers, timeout=ClientTimeout(total=5)
             ) as resp:
                 resp.raise_for_status()
         except Exception as err:  # noqa: BLE001
@@ -117,7 +126,7 @@ class GolmarLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Open the door (local /tdkcgi unlock, performed by the add-on)."""
         try:
             async with self._session.get(
-                self._url("/open"), timeout=ClientTimeout(total=25)
+                self._url("/open"), headers=self._headers, timeout=ClientTimeout(total=25)
             ) as resp:
                 text = (await resp.text()).strip()
                 if resp.status != 200:

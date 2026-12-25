@@ -54,13 +54,15 @@ The add-on uses host networking and must be able to bind **port 443**.
 | `stream_port` | `34567` | The monitor's local video port (hard-coded on these units; rarely changed). |
 | `video_audio` | `false` | Optionally mux the door station's audio (G.711 A-law → AAC). Enable it if your monitor supplies audio continuously; if the stream fails to start, leave it off. |
 | `video_always_on` | `false` | Keep one live session open even when nobody is viewing. The add-on reconnects after a stream failure and shares the session with all viewers. This keeps the monitor's media channel occupied. |
+| `control_token` | `""` | Shared secret required on **every** control API request (port 8099), as `Authorization: Bearer <token>`, an `X-Golmar-Token` header, or `?token=` (for stream URLs). Empty = no check (previous behaviour). Strongly recommended. |
+| `control_bind` | `0.0.0.0` | Address the control API listens on. Set `127.0.0.1` to hide it from the LAN when Home Assistant runs on the same host; the Supervisor discovery then hands the integration `127.0.0.1` and the token automatically. |
 
 > **Door open** is a direct local HTTPS unlock (`/tdkcgi`) to the monitor — no
 > cloud, no vendor code. The monitor only answers while awake, so `/open` wakes it
 > and waits first (it can take a few seconds). After setting `device_password`,
 > **reload the Golmar Local integration** (or restart HA) for the button to appear.
-> Treat the control API as LAN-trusted: anyone who can reach port 8099 can ring
-> `/open`.
+> Without `control_token`, anyone who can reach port 8099 can call `/open`. Set
+> `control_token` (and ideally `control_bind: 127.0.0.1`) to lock it down.
 >
 > **Live video** uses `video_auth_code` when set, or `device_password` otherwise. The add-on reads a per-session
 > key from the monitor over its local CGI, opens the monitor's video protocol
@@ -94,6 +96,10 @@ offered automatically under Settings → Devices & services (no manual host/port
 unlock) and `/stream.ts` (live MPEG-TS) — the last two only when
 `device_password` is set. Used by the `golmar_local` integration (and usable from
 manual automations or as a Generic Camera / go2rtc source).
+
+When `control_token` is set, every request must carry it (header or `?token=`);
+requests without it get `401 Unauthorized`. Requests are routed on the path
+only, so the query string cannot select another endpoint.
 
 ## Files and Home Assistant paths
 

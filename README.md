@@ -16,7 +16,8 @@ caller's snapshot** in Home Assistant.
 
 > [!CAUTION]
 > **Reaching the add-on is equivalent to holding a key to the door.** The control
-> API (port `8099`) has no login step — a call to `/open` releases the latch and
+> API (port `8099`) has no login step by default (set `control_token` and
+> `control_bind: 127.0.0.1` to require a secret and hide it from the LAN) — a call to `/open` releases the latch and
 > `/stream.ts` returns the live video — and the emulated cloud
 > (`443`/`1882`/`1884`) answers any client. The only access control is "is the
 > caller on the network". So, before you install:
@@ -203,7 +204,8 @@ Full, step-by-step instructions: **[docs/SETUP.md](docs/SETUP.md)**.
 This project is **local-first and trusts your LAN**, like Home Assistant itself.
 A few things you must know:
 
-- **The control API (port `8099`) is unauthenticated.** It exposes `/open` (which
+- **The control API (port `8099`) is unauthenticated unless you set `control_token`.**
+  With `control_bind: 127.0.0.1` it is not reachable from the LAN at all. It exposes `/open` (which
   **unlocks your door**), `/stream.ts` (live video) and `/last.jpg`. Anyone who
   can reach that port on your HA host can open the door and watch the video. The
   emulated discovery/MQTT (`443`/`1882`/`1884`) and the snapshot upload accept any

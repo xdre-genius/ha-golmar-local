@@ -2,6 +2,11 @@
 
 El historial completo del complemento está en [golmar-local-cloud/CHANGELOG.md](golmar-local-cloud/CHANGELOG.md). Las versiones publicadas también incluyen sus notas en [GitHub Releases](https://github.com/hugorobloximinec/ha-golmar-local/releases).
 
+## 0.4.27
+
+- La integración envía el token de control (`control_token`) en cada petición y en la URL del vídeo; el asistente lo pide y muestra un error si es incorrecto.
+- El complemento puede exigir un token y escuchar solo en `127.0.0.1`.
+
 ## 0.4.26
 
 - Corrige una posible interrupción del arranque al detectar la IP o los puertos.

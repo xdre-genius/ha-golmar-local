@@ -6,6 +6,7 @@ DOMAIN = "golmar_local"
 CONF_HOST = "host"
 CONF_PORT = "port"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_TOKEN = "token"
 
 DEFAULT_HOST = "homeassistant.local"
 DEFAULT_PORT = 8099

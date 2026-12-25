@@ -1,6 +1,6 @@
 # Home Assistant add-on manifest
 name: Golmar Local Cloud
-version: "0.4.26"
+version: "0.4.27"
 slug: golmar_local_cloud
 description: >-
   Local emulator of the Golmar/Quvii cloud so an ART4HW / G2Call+ video
@@ -66,6 +66,8 @@ options:
   video_audio: false
   video_always_on: false
   ha_ring_webhook: ""
+  control_token: ""
+  control_bind: "0.0.0.0"
 schema:
   mode: list(bootstrap|offline)
   auto_offline: bool
@@ -94,3 +96,5 @@ schema:
   video_audio: bool
   video_always_on: bool
   ha_ring_webhook: password?
+  control_token: password?
+  control_bind: str?
