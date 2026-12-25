@@ -64,13 +64,20 @@ dans `~/.golmar-video-auth-code.txt`. Garde ce fichier privé.
 
 > À faire **avant** la redirection DNS de l'étape 4. Après, ajoute `--cloud-ip` (voir l'aide du script).
 
-### 2b. Le mot de passe de l'API
+### 2b. Installer et configurer le module automatiquement (script)
+
+Dans Home Assistant : ton profil (en bas à gauche) → **Sécurité** → **Jetons d'accès longue durée**
+→ **Créer** → copie le jeton. Puis sur le Mac :
 
 ```
-openssl rand -hex 24
+cd ~/Developer/ha-golmar-local
+python3.13 tools/installer-ha.py preparer
 ```
 
-Copie le résultat dans un endroit sûr (gestionnaire de mots de passe) : c'est ton `control_token`.
+Le script ajoute le dépôt, installe le module (plusieurs minutes) et enregistre tous les réglages
+de l'étape 4 : clé 2, mot de passe de l'API (créé pour toi, copie dans `~/.golmar-control-token.txt`),
+clé du moniteur, écoute interne. **Il ne démarre pas le module.** Pour vérifier à tout moment :
+`python3.13 tools/installer-ha.py etat` (les secrets restent masqués).
 
 ### 2c. Le code d'appairage (facultatif, en secours)
 
@@ -87,7 +94,10 @@ Il sert de `device_password` si la clé de l'étape 2a ne suffit pas.
 
 ---
 
-## 4. Installer le module Golmar Local Cloud (sans le démarrer)
+## 4. Module Golmar Local Cloud et DNS
+
+> Si tu as lancé `installer-ha.py preparer` (étape 2b), le module est déjà installé et réglé :
+> passe directement au point 4 (DNS) ci-dessous. Sinon, à la main :
 
 1. Paramètres → Modules complémentaires → Boutique → ⋮ → **Dépôts** → ajoute :
    ```
@@ -115,7 +125,8 @@ Il sert de `device_password` si la clé de l'étape 2a ne suffit pas.
 
 ## 5. Capture unique, puis passage en « offline »
 
-1. **Démarre** le module et ouvre son onglet **Journal**.
+1. **Démarre** le module : `python3.13 tools/installer-ha.py demarrer` sur le Mac (il vérifie les
+   réglages et te demande si le DNS est fait), ou bouton **Démarrer**. Ouvre l'onglet **Journal**.
 2. **Coupe le courant du moniteur 10 secondes**, puis rallume-le.
 3. Attends dans le journal :
    - `discovery captured from real cloud and cached`
@@ -138,7 +149,7 @@ Il sert de `device_password` si la clé de l'étape 2a ne suffit pas.
 4. Test, **portail en vue, personne devant** : bouton **Ouvrir la porte**. Puis la caméra, puis une sonnerie.
 
 > Si l'intégration n'est pas proposée : ajoute-la à la main, hôte `127.0.0.1`, port `8099`,
-> jeton = `control_token`.
+> jeton = `control_token` (copie dans `~/.golmar-control-token.txt` sur le Mac).
 
 ---
 
